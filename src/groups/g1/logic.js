@@ -34,7 +34,11 @@ export function evidenceReport(records,role='全部方向') {
 }
 export function validateJobs(d) {
   if(!rows(d,'jobs',['title','company','category','cohort','date','captured','location','source','duties','requirements','evidence','gaps','hard','status','next','kind']))return;
-  for(const j of d.jobs){if(!j.title)throw new Error('岗位名称不能为空');if(!JOB_STATUS.includes(j.status))throw new Error('投递状态无效');if(!['待核实','符合','不符合'].includes(j.hard))throw new Error('资格状态无效');if(!['演示模板','历史样本','本人录入'].includes(j.kind))throw new Error('岗位来源类型无效');isoDate(j.date);isoDate(j.captured);}
+  for(const j of d.jobs){if(!j.title)throw new Error('岗位名称不能为空');if(!JOB_STATUS.includes(j.status))throw new Error('投递状态无效');if(!['待核实','符合','不符合'].includes(j.hard))throw new Error('资格状态无效');if(!['演示模板','历史样本','本人录入'].includes(j.kind))throw new Error('岗位来源类型无效');isoDate(j.date);isoDate(j.captured);
+    for(const key of ['checked','expires','diff']) if(key in j)str(j[key],key);
+    isoDate(j.checked);isoDate(j.expires);
+    if(j.checked&&j.expires&&j.checked>j.expires)throw Error('复核有效期不能早于复查日期');
+  }
 }
 export function jobEligibility(job,targetYear=2028){
   const blockers=[],unknown=[];

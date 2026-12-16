@@ -1,5 +1,8 @@
 // A small illustrated field guide. The diagrams are decorative and contain no user values.
 const entries={
+  '01':['面试证据','挑选三条可追问的成果','sheet'],
+  '02':['岗位复查','区分历史快照和当前机会','steps'],
+  '03':['路径试算','找到两条路径的持平点','notes'],
   '04':['回忆与复测','从记忆里作答','notes'],
   '05':['决策回看','写下今天的判断','notes'],
   '09':['演示准备','检查上台时的风险','sheet'],
