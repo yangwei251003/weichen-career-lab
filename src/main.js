@@ -1,3 +1,4 @@
+import {guideTitle} from './field-guide.js';
 import {projects} from './catalog.js';
 import {applications} from './registry.js';
 import {esc,stat,badge,empty,button,download,createStore,readVault,readRecovery,assertData,today,storageKey} from './core.js';
@@ -23,8 +24,13 @@ function home(group=''){
 function showProject(id){
   const meta=projects.find(x=>x.id===id);if(!meta){layout(empty('没有找到这个项目，请从全部应用选择。'));return;}
   const entry=applications[id];
-  layout(`<a class="back" href="#/group/${meta.category}">← 返回${esc(groups.find(x=>x[0]===meta.category)[1])}</a><header class="project-head"><div class="eyebrow">PROJECT ${id} / ${esc(meta.categoryName)}</div><h1>${esc(meta.name)}</h1><p>${esc(meta.problem)}</p>${entry?`<div class="project-tools">${button('导出项目备份','export','secondary')}<label class="button secondary file-label">导入备份<input id="import-file" type="file" accept=".json,application/json" aria-label="导入项目JSON备份"></label>${button('打印当前页面','print','secondary')}<span class="saved" id="saved-state">资料保存在此浏览器</span></div>`:''}</header><details class="guide"><summary>这个工具怎样帮助我 · 使用边界与验收</summary><div class="guide-inner"><div><h4>与你的关系</h4><p>${esc(meta.personalFit)}</p><h4>本版工作范围</h4><p>${esc(meta.firstVersion)}</p><h4>使用前提</h4><p>${esc(meta.trigger)}</p></div><div><h4>完成一次使用，应得到</h4><ul>${meta.acceptance.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><h4>本版边界</h4><ul>${meta.nonGoals.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div></details><section id="project-app" aria-label="${esc(meta.name)}工作区"></section>`,meta.category);
+  layout(`<a class="back" href="#/group/${meta.category}">← 返回${esc(groups.find(x=>x[0]===meta.category)[1])}</a><header class="project-head">${guideTitle(id,meta,esc)}${entry?`<div class="project-tools">${button('导出项目备份','export','secondary')}<label class="button secondary file-label">导入备份<input id="import-file" type="file" accept=".json,application/json" aria-label="导入项目JSON备份"></label>${button('打印当前页面','print','secondary')}<span class="saved" id="saved-state">资料保存在此浏览器</span></div>`:''}</header><details class="guide"><summary>这个工具怎样帮助我 · 使用边界与验收</summary><div class="guide-inner"><div><h4>与你的关系</h4><p>${esc(meta.personalFit)}</p><h4>本版工作范围</h4><p>${esc(meta.firstVersion)}</p><h4>使用前提</h4><p>${esc(meta.trigger)}</p></div><div><h4>完成一次使用，应得到</h4><ul>${meta.acceptance.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><h4>本版边界</h4><ul>${meta.nonGoals.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div></details><section id="project-app" aria-label="${esc(meta.name)}工作区"></section>`,meta.category);
   const root=document.querySelector('#project-app');
+  document.querySelector('[data-local-jump]')?.addEventListener('click',e=>{
+    e.preventDefault();
+    const section=root.querySelector('.desk')||root;
+    section.tabIndex=-1;section.focus({preventScroll:true});section.scrollIntoView({block:'start'});
+  });
   if(!entry){root.innerHTML=`<div class="panel"><span class="badge warn">仍在开发</span><h2>这个项目尚未交付可用版本</h2><p class="muted">完整目标包含此项目。这里保留原始验收要求，完成专用功能和验证后将开放体验。</p><div class="grid-2"><div><h3>输入</h3><ul>${meta.inputs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h3>输出</h3><ul>${meta.outputs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div></div>`;return;}
   try{
     const store=createStore(id,entry.validate||(()=>{}));current={id,entry,store};

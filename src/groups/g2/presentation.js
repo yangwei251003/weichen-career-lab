@@ -1,8 +1,9 @@
 import {controller,esc,field,button,badge,table,stat,empty,select,submit,num,formValues,uid,today,reportDownload} from './shared.js';
+import {cueBoard,cuePrint} from './desk.js';
 import {presentationSeed,validatePresentation,inspectPresentation,presentationReport,parseNumber,requireText} from './logic.js';
 export function mountPresentation(root,ctx){const c=controller(root,ctx,presentationSeed,validatePresentation);let editing='',timer=null,start=0,seconds=0;
   const stop=()=>{if(timer)clearInterval(timer);timer=null;};c.cleanup(stop);
-  c.render=()=>{const d=c.get(),r=inspectPresentation(d,today()),p=d.draft,s=d.sources.find(x=>x.id===editing)||{};root.innerHTML=`
+  c.render=()=>{const d=c.get(),r=inspectPresentation(d,today()),p=d.draft,s=d.sources.find(x=>x.id===editing)||{};root.innerHTML=`${cueBoard(r)}
     <div class="notice">把PPT导出的文本放进来，核对数字、来源、结构和实际时长。规则只提示疑点；人工审阅记录与事实核验分别保存。</div>
     <div class="stats">${stat('待处理疑点',r.unresolved.length,'含规则提示，可能需要说明不适用')}${stat('文本长度',`${r.characters}字`,'不含空白；阅读负担仍需真人反馈')}${stat('估算时长',`${Math.ceil(r.estimatedSeconds)}秒`,'不能替代实际演练')}${stat('实际记录',p.actualSeconds?`${p.actualSeconds}秒`:'尚未计时',`目标${p.minutes}分钟`)}</div>
     <div class="grid-2"><section class="panel"><h2>演示材料</h2><form data-form="draft" class="form-grid">${field('title','标题',p.title,{required:true})}${field('audience','受众',p.audience,{required:true})}${field('goal','希望听众理解或决定什么',p.goal,{required:true,wide:true})}${num('minutes','目标时长（分钟）',p.minutes,{min:.1,max:120})}${num('speed','估算语速（字/分钟）',p.speed,{min:60,max:600,step:1})}${field('text','文稿；用[S1]关联来源',p.text,{type:'textarea',wide:true,required:true})}${field('forbidden','额外禁止承诺词（逗号分隔）',p.forbidden,{wide:true})}${submit('保存文稿并检查')}</form><label class="field">导入PPT导出的文本（TXT/MD，最大1MB）<input type="file" data-file="text" accept=".txt,.md,text/plain,text/markdown"></label><p class="small muted">不读取或覆盖原始PPT；文本改动后人工核查重新开始。页面只自动识别明确规则，不能验证每句话的真实性。</p></section>
@@ -23,7 +24,17 @@ export function mountPresentation(root,ctx){const c=controller(root,ctx,presenta
     else {let pack;try{pack=JSON.parse(raw);}catch{throw new Error('来源包不是有效JSON');}if(pack.format!=='weichen-source-pack'||pack.version!==1||!Array.isArray(pack.sources))throw new Error('请导入06号导出的来源包');const candidate={...c.get(),sources:[...c.get().sources,...pack.sources],reviews:{}};validatePresentation(candidate);if(!ctx.confirm(`已验证${pack.sources.length}条来源，将追加并重新检查文稿。继续？`))return;c.save(candidate);}
     ctx.notify('已导入，来源仍需人工核对');c.render();
   });
-  c.on('click',e=>{const act=e.target.closest('[data-action]')?.dataset.action;if(!act)return;const [action,id]=act.split(':');if(action==='report')return reportDownload(ctx,'方案材料-检查报告',presentationReport(c.get(),today()));if(action==='source')editing=id;if(action==='cancel-source')editing='';
+  c.on('click',e=>{const act=e.target.closest('[data-action]')?.dataset.action;if(!act)return;const [action,id]=act.split(':');if(action==='cue'||action==='locate'){
+      const draft=c.get().draft,form=root.querySelector('[data-form=draft]'),input=form.elements.namedItem('text');
+      if(Object.entries(formValues(form)).some(([key,value])=>String(draft[key]).replace(/\r\n/g,'\n')!==value)){
+        form.scrollIntoView({block:'center'});throw Error('讲稿尚未重新检查，请先保存文稿并检查。');
+      }
+      if(action==='cue')return ctx.download('演讲风险提词单.html',cuePrint(draft,inspectPresentation(c.get(),today())),'text/html;charset=utf-8');
+      const line=[...input.value.matchAll(/[^\n]+/g)].filter(x=>x[0].trim())[Number(id)-1];
+      if(line){input.focus();input.setSelectionRange(line.index,line.index+line[0].length);input.scrollIntoView({block:'center'});}
+      return;
+    }
+    if(action==='report')return reportDownload(ctx,'方案材料-检查报告',presentationReport(c.get(),today()));if(action==='source')editing=id;if(action==='cancel-source')editing='';
     if(action==='delete-source'&&ctx.confirm('删除来源？引用该标记的文稿会提示来源缺失。'))c.change(d=>{d.sources=d.sources.filter(s=>s.id!==id);d.reviews={};});
     if(action==='timer'){if(timer){stop();c.change(d=>{d.draft.actualSeconds=seconds;});ctx.notify(`已记录实际时长${seconds}秒`);}else{start=Date.now();seconds=0;timer=setInterval(()=>{seconds=Math.max(1,Math.round((Date.now()-start)/1000));const out=root.querySelector('.timer');if(out)out.textContent=`${seconds} 秒`;},250);}}
     if(action==='reset-timer'){stop();seconds=0;c.change(d=>{d.draft.actualSeconds=0;});}

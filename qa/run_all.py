@@ -16,7 +16,7 @@ try:
     if args.url:url=args.url.rstrip('/')+'/'
     else:server,url=start_server()
     result['base']=url
-    scripts=[(f'g{i}_browser.py','--url' if i in [1,2,5,6,8] else '') for i in range(1,9)]+[('shared_backup.py',''),('browser_acceptance.py','')]
+    scripts=[(f'g{i}_browser.py','--url' if i in [1,2,5,6,8] else '') for i in range(1,9)]+[('shared_backup.py',''),('browser_acceptance.py',''),('priority_browser.py','--url')]
     for name,flag in scripts:
         cmd=[sys.executable,str(ROOT/'qa'/name)]+([flag] if flag else [])+[url.rstrip('/') if flag else url]
         print(f'Running {name}',flush=True)

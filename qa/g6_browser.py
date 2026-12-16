@@ -50,8 +50,14 @@ def run(url):
         assert '依据' in page.locator('#toast').inner_text()
         form.locator('[name="evidence"]').fill('已交付并核对，测试记录')
         save(form)
+        with page.expect_download() as private:
+            app.locator('[data-action="export-person"]').click()
+        private_text = Path(private.value.path()).read_text(encoding='utf-8')
+        assert '本人待完成承诺' in private_text and '我的贡献' not in private_text and 'QA给出修订后的清单' not in private_text
+        app.locator('[data-events]').check()
         with page.expect_download() as ev:
             app.locator('[data-action="export-person"]').click()
+        assert not app.locator('[data-events]').is_checked()
         text = Path(ev.value.path()).read_text(encoding='utf-8')
         assert '我的贡献' in text and 'QA给出修订后的清单' in text
         app.locator('[data-action="delete-person"]').click()

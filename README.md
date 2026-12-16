@@ -67,3 +67,24 @@ python qa/run_all.py
 ![电学与无人机模拟起始页](docs/screenshots/learning.png)
 
 [更新记录](docs/CHANGELOG.md) · [验收详情](docs/实施进度.md) · [研究方法](docs/研究与设计方法.md)
+
+## 从一次真实问题开始
+
+| 想完成的事 | 在线入口 | 得到什么 |
+|---|---|---|
+| 复测时先隐藏旧答案 | [04 能力练习与验收台](https://yangwei251003.github.io/weichen-career-lab/#/project/04) | 同卡两次回答与遗忘点 |
+| 独立记录判断再回看 | [05 人生选择情景账本](https://yangwei251003.github.io/weichen-career-lab/#/project/05) | 盲写记录与后续结论 |
+| 上台前找出无依据的句子 | [09 方案演示与材料检查器](https://yangwei251003.github.io/weichen-career-lab/#/project/09) | 按演讲顺序整理的可打印单页 |
+| 筛出有许可的今日跟进 | [10 客户跟进与项目机会台](https://yangwei251003.github.io/weichen-career-lab/#/project/10) | 仅作提醒，撤回许可后立即移出 |
+| 分清制作与待接收任务 | [15 团队任务与交接助手](https://yangwei251003.github.io/weichen-career-lab/#/project/15) | 受阻任务与下一位负责人 |
+| 把不利反馈转成试验 | [19 能策 Pilot 行业验证版](https://yangwei251003.github.io/weichen-career-lab/#/project/19) | 试验前后对照，模拟与实证分离 |
+| 安排下一次调研 | [24 海外区域机会研究台](https://yangwei251003.github.io/weichen-career-lab/#/project/24) | 先考虑结论影响，再比耗时 |
+| 只分享本人承诺 | [26 合作关系与贡献记录簿](https://yangwei251003.github.io/weichen-career-lab/#/project/26) | 对方资料须单独选择 |
+| 比较可暂停费用 | [28 个人现金与创业承受力计算器](https://yangwei251003.github.io/weichen-career-lab/#/project/28) | 期末余额和首次不足时间，原表不变 |
+| 先验证关键假设 | [32 创业机会证据评估台](https://yangwei251003.github.io/weichen-career-lab/#/project/32) | 按影响与成本排列的证伪行动 |
+| 预演删站 | [38 云游地图的场景延伸版](https://yangwei251003.github.io/weichen-career-lab/#/project/38) | 到达时间差与受影响站点 CSV |
+| 识别高成本未验证的需求 | [40 小型硬件需求验证台](https://yangwei251003.github.io/weichen-career-lab/#/project/40) | 逐项物料和关联试验 |
+
+旧记录可继续打开。未明确记录的联系许可不会推断为同意。页面内的分享、备份和打印范围不同，个人备份包含完整项目数据。现金试算、路线调整只供本次预演。实际道路、合同、联系授权与工程条件仍需独立确认。
+
+专项回归可在配好项目测试依赖后执行 `node --test tests/priority.test.mjs` 和 `python qa/priority_browser.py`。浏览器脚本只在独立的临时会话中使用合成样例。
