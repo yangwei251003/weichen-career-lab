@@ -50,7 +50,14 @@ export function createStore(id,validate=()=>{},storage=globalThis.localStorage) 
     save(data){assertData(data);validate(data);vault=readVault(storage);if((vault.projects[id]?.revision||0)!==revision)throw new Error('另一窗口已更新此项目。请先导出当前草稿，刷新页面后再修改。');const next={data:structuredClone(data),revision:revision+1,updatedAt:new Date().toISOString()};vault.projects[id]=next;const encoded=JSON.stringify(vault);if(encoded.length>4000000)throw new Error('浏览器资料接近容量上限，请先导出归档');try{storage.setItem(KEY,encoded);}catch{throw new Error('浏览器未能保存，请检查存储空间或隐私模式，并导出当前资料');}cached=next;revision=next.revision;return revision;},
     reset(){return this.save({});},
     backup(){const payload={app:'weichen-career-lab',schemaVersion:1,projectId:id,exportedAt:new Date().toISOString(),data:this.get()};return payload;},
-    restore(payload){if(payload?.app!=='weichen-career-lab'||payload.schemaVersion!==1||payload.projectId!==id)throw new Error('备份不属于当前项目或版本不兼容');assertData(payload.data);validate(payload.data);try{storage.setItem(RECOVERY,JSON.stringify(this.backup()));}catch{throw new Error('无法保存恢复前备份，已取消替换');}return this.save(payload.data);}
+    restore(payload,{confirmClear=false}={}){if(payload?.app!=='weichen-career-lab'||payload.schemaVersion!==1||payload.projectId!==id)throw new Error('备份不属于当前项目或版本不兼容');assertData(payload.data);validate(payload.data);
+      if((readVault(storage).projects[id]?.revision||0)!==revision)throw Error('另一窗口已更新此项目，请刷新后核对。');
+      if(Object.keys(this.get()).length){
+        if(!Object.keys(payload.data).length&&!confirmClear)throw Error('空备份不能直接清空已有资料');
+        try{storage.setItem(RECOVERY,JSON.stringify(this.backup()));}catch{throw new Error('无法保存恢复前备份，已取消替换');}
+      }
+      return this.save(payload.data);
+    }
   };
 }
 export function readRecovery(storage=globalThis.localStorage){const raw=storage.getItem(RECOVERY);return raw?JSON.parse(raw):null;}

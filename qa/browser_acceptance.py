@@ -39,23 +39,20 @@ with sync_playwright() as p:
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(id,'desktop overflow')
         if id in ['01','07','13','18','21','28','34','36']:
             page.screenshot(path=str(OUT/f'{id}-desktop.png'))
-        with page.expect_download() as dl:
-            page.locator('.project-tools [data-action="export"]').click()
-        backup=dl.value
-        target=OUT/f'{id}-backup.json';backup.save_as(str(target))
-        data=json.loads(target.read_text(encoding='utf-8'))
-        assert data['projectId']==id
         before=page.evaluate("localStorage.getItem('weichen-career-lab:v1')")
-        page.locator('#import-file').set_input_files(str(target))
-        page.locator('#import-dialog').wait_for(state='visible')
-        assert page.evaluate("localStorage.getItem('weichen-career-lab:v1')")==before
-        page.locator('[data-action="cancel-import"]').click()
+        page.locator('.project-tools [data-action="export"]').click()
+        expect(page.locator('#toast')).to_contain_text('示例不会自动备份')
+        for project,version,message in [(id,1,'没有任何资料'),(id,0,'不匹配'),('00',1,'不匹配')]:
+            data=dict(app='weichen-career-lab',projectId=project,schemaVersion=version,data={})
+            page.locator('#import-file').set_input_files(dict(name='empty.json',mimeType='application/json',buffer=json.dumps(data).encode()))
+            expect(page.locator('#toast')).to_contain_text(message)
+            expect(page.locator('#import-dialog')).not_to_be_visible()
         assert page.evaluate("localStorage.getItem('weichen-career-lab:v1')")==before
         page.set_viewport_size({'width':390,'height':844})
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(id,'mobile overflow')
         page.screenshot(path=str(OUT/f'{id}-mobile.png'))
         page.set_viewport_size({'width':1440,'height':1000})
-        report['projects'].append({'id':id,'result':'PASS','scope':['render','unique label targets','desktop/mobile overflow','JSON export','preview cancel does not mutate']})
+        report['projects'].append({'id':id,'result':'PASS','scope':['render','unique label targets','desktop/mobile overflow','empty export','empty, incompatible and wrong project imports rejected']})
     page.goto(BASE+'#/data')
     assert page.get_by_role('heading',name='把资料带到下一站。').count()==1
     with page.expect_download() as dl: page.locator('[data-action="all-backup"]').click()
