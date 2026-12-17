@@ -67,19 +67,31 @@ export function validateProducts(d) {
   if (!base(d,['version','revision','products','params','reports','scenario','constraints'])) return;
   finite(d.revision,'资料修订',1,1e9); arr(d.products,'产品',50); arr(d.params,'参数',1000); arr(d.reports,'比较记录',200); unique(d.products,'产品'); unique(d.params,'参数');
   d.products.forEach(p=>{ ['name','model','version','source','note'].forEach(k=>text(p[k],`产品${k}`,['name','model','source'].includes(k))); assert(httpUrl(p.source),'产品来源须为http(s)网页'); ['published','checked','validUntil'].forEach(k=>iso(p[k],k)); });
-  d.params.forEach(p=>{ assert(d.products.some(x=>x.id===p.productId),'参数引用了不存在的产品'); ['name','value','unit','condition','source'].forEach(k=>text(p[k],`参数${k}`,true)); assert(httpUrl(p.source),'参数来源须为http(s)网页'); assert(typeof p.reviewed==='boolean','参数复核状态错误'); });
+  d.params.forEach(p=>{ assert(d.products.some(x=>x.id===p.productId),'参数引用了不存在的产品'); ['name','value','unit','condition','source'].forEach(k=>text(p[k],`参数${k}`,true)); assert(httpUrl(p.source),'参数来源须为http(s)网页'); if(p.locator!==undefined)text(p.locator,'资料位置');assert(typeof p.reviewed==='boolean','参数复核状态错误'); });
   assert(new Set(d.params.map(p=>`${p.productId}|${p.name.trim()}`)).size===d.params.length,'同一产品不能有重复名称的参数');
   d.reports.forEach(r=>{ text(r.id,'比较ID',true); text(r.text,'比较内容',true); text(r.createdAt,'生成时间',true); finite(r.revision,'比较修订',1,1e9); });
   text(d.scenario,'场景',true); text(d.constraints,'约束');
 }
 const norm = s => String(s).normalize('NFKC').replace(/\s+/g,'').toLowerCase();
+const units=new Map([
+ ['g',['kg',.001]],['kg',['kg',1]],['mm',['m',.001]],['cm',['m',.01]],['m',['m',1]],['km',['m',1000]],
+ ['m/s',['km/h',3.6]],['km/h',['km/h',1]],['s',['min',1/60]],['min',['min',1]],['h',['min',60]]
+]);
+export function measure(p){
+ const spec=units.get(p.unit.trim()), raw=p.value.trim();
+ if(!spec||!/^[-+]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(raw))return null;
+ const value=Number(raw)*spec[1];
+ if(!Number.isFinite(value)||Math.abs(value)>1e12||value===0&&/[1-9]/.test(raw))return null;
+ return {unit:spec[0],value,display:`${Number(value.toPrecision(8))} ${spec[0]}`};
+}
 export function compareParameters(a,b) {
   if (!a || !b) return { comparable:false, reason:'缺少一方资料，不能补推' };
   if (!a.reviewed || !b.reviewed) return { comparable:false,reason:'有待人工复核记录' };
   if (!httpUrl(a.source) || !httpUrl(b.source)) return { comparable:false,reason:'缺少可追溯来源' };
-  if (norm(a.unit)!==norm(b.unit)) return { comparable:false,reason:'单位不同，先统一定义与换算依据' };
-  if (norm(a.condition)!==norm(b.condition)) return { comparable:false,reason:'测试条件不同或未证实一致，仅并列展示' };
-  return { comparable:true,reason:'单位与记录的条件一致；仍不代表整体优劣' };
+  const x=measure(a),y=measure(b);
+  if(!x||!y||x.unit!==y.unit)return {comparable:false,reason:'仅供并列 · 单位不支持或不是单值'};
+  if(!a.condition.trim()||/未知|未公开|不详|未详|待核|未说明/.test(a.condition+b.condition)||norm(a.condition)!==norm(b.condition))return {comparable:false,reason:'测试条件不同或不明，不判优劣'};
+  return {comparable:true,reason:'统一单位后差值（左减右） '+Number((x.value-y.value).toPrecision(6))+' '+x.unit+' · 不代表整体优劣'};
 }
 export function productReport(d) {
   validateProducts(d);
@@ -87,7 +99,7 @@ export function productReport(d) {
   const names=[...new Set(d.params.map(p=>p.name))];
   for (const name of names) {
     lines.push(`\n## ${name}`);
-    for(const p of d.products) {const v=d.params.find(x=>x.productId===p.id&&x.name===name);lines.push(v?`${p.name}：${v.value} ${v.unit}；条件：${v.condition}；来源：${v.source}；${v.reviewed?'人工摘录已复核':'待复核'}`:`${p.name}：资料缺失`);}
+    for(const p of d.products) {const v=d.params.find(x=>x.productId===p.id&&x.name===name);lines.push(v?`${p.name}：${v.value} ${v.unit}；统一值：${measure(v)?.display??"保留原文"}；资料位置：${v.locator||"未标注"}；条件：${v.condition}；来源：${v.source}；${v.reviewed?'人工摘录已复核':'待复核'}`:`${p.name}：资料缺失`);}
     if(d.products.length===2) lines.push(compareParameters(...d.products.map(p=>d.params.find(x=>x.productId===p.id&&x.name===name))).reason);
   }
   lines.push('\n## 场景适配待确认',scenarios[d.scenario]||d.constraints,'资料发布日期未填、有效期未知或官网变动时，正式沟通前重新核查。');
@@ -110,7 +122,14 @@ export function interviewReply(roleId,topic,history=[],question='') {
   if(topic==='推介') return {answer: history.length<3?'你还没了解我们的流程。我先不看功能，能否从上次遇到的问题问起？':'这些功能需要对应到刚才的问题；请说明哪一个结果可以小范围验证。',coach:'过早推介容易跳过需求。记录这个反应，再追问事实。'};
   if(topic==='追问') return {answer:history.some(x=>interviewTopics.includes(x.topic))?role.followup:'先选一个具体话题，再围绕客户已经说过的内容追问。',coach:'追问应接住原话，而不是把自己的解释放到客户嘴里。'};
   assert(interviewTopics.includes(topic),'请选择访谈维度');
-  const repeated=history.some(x=>x.topic===topic);
+  const prior=history.findLast(x=>x.topic===topic);
+  if(question.trim()&&/是不是|一定|肯定|对吧|对吗/.test(question)){
+    return {answer:'我不确定你说的前提成立。请先问问我们实际的情况。',coach:'这句预设了答案。试着改用开放式提问。',style:'leading'};
+  }
+  if(prior?.style==='leading'&&question.trim()&&/什么|多少|哪|谁|怎么|怎样|如何|描述|说说|能否介绍/.test(question)){
+    return {answer:role.answers[topic],coach:'重问后得到具体条件。请区分模拟原话和仍要核实的推测。',style:'open'};
+  }
+  const repeated=prior?.style!=='leading'&&history.some(x=>x.topic===topic);
   return {answer:repeated?`这个问题前面提过。${role.followup}`:role.answers[topic],coach:/是不是|一定|保证|肯定/.test(question)?'这个问法可能带有预设；可以改成“上次具体发生了什么”。':'保存模拟原话；你的解释请放到独立观察栏。'};
 }
 export function interviewGaps(turns) { const covered=new Set(turns.map(t=>t.topic)); return interviewTopics.filter(t=>!covered.has(t)); }
@@ -148,6 +167,15 @@ export function calculateCost(i,options={}) {
   let cumulative=0,minCash=0;
   const timeline=Array.from({length:i.months+1},(_,m)=>{const paid=m===0?initial:monthly,received=m===delay?contract:0; cumulative+=received-paid;minCash=Math.min(minCash,cumulative);return {month:m,paid,received,net:received-paid,cumulative};});
   return {equipment,training,delivery,monthly,initial,total,contract,receipts:delay<=i.months?contract:0,uncollected:delay>i.months?contract:0,contribution:contract-total,cashEnd:cumulative,fundingGap:Math.max(0,-minCash),customerBaseline:i.baselineMonthly*i.months,customerCost:contract+i.customerMonthly*i.months,customerDifference:i.baselineMonthly*i.months-contract-i.customerMonthly*i.months,timeline};
+}
+export const drivers={quote:'合同总额',unitCost:'设备单价',training:'培训',delivery:'交付',maintenance:'月维护',laborHours:'月人工时数',hourlyCost:'人工单价',consumables:'月耗材',downtime:'月停机现金支出'};
+export function sensitivity(input,percent){
+ const base=calculateCost(input).contribution;
+ return Object.entries(drivers).map(([key,name])=>{
+  const changed=input[key]*(1+percent/100);
+  const delta=changed>1e9?null:calculateCost({...input,[key]:changed}).contribution-base;
+  return {key,name,changed,delta};
+ }).sort((a,b)=>(b.delta===null?-1:Math.abs(b.delta))-(a.delta===null?-1:Math.abs(a.delta)));
 }
 export function costScenarios(i) {return [
   {name:'成本较低',costFactor:.9,revenueFactor:1,delay:i.delay},
