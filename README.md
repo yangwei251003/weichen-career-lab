@@ -8,6 +8,17 @@
 
 ![40个应用首页](docs/screenshots/home.png)
 
+## 独立模块与案例
+
+各目录保留自己的源码、使用说明及许可。请在所选子目录中安装依赖、运行或测试，避免混用环境和本地数据。
+
+- [career-workbench](apps/career-workbench/) · [打开只读手册](https://yangwei251003.github.io/weichen-career-lab/blueprints/)　职业发展工作台：本地成果证据、事实核验、决策复盘与40张项目蓝图，附静态阅读体验。
+
+### 蓝图与可运行应用
+
+[40 项对照表](blueprints.md)按原编号从规划资料进入应用。本机事实核验、决策复盘和备份仍由职业工作台运行。
+
+
 ## 从这几个开始
 
 - [13 课程与宣传事实中心](https://yangwei251003.github.io/weichen-career-lab/#/project/13)：处理96/112学时模拟冲突，练习核查、留痕和底稿导出。
