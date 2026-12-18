@@ -1,3 +1,4 @@
+import {attachLab} from './rehearsal.js'
 import {journey} from './groups/g1/journey.js';
 import {guideTitle} from './field-guide.js';
 import {projects} from './catalog.js';
@@ -37,6 +38,7 @@ function showProject(id){
     const store=createStore(id,entry.validate||(()=>{}));current={id,entry,store};
     const stamp=()=>{document.querySelector('#saved-state').textContent=store.revision()?`已保存 · 修订 ${store.revision()} · ${new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})}`:'尚无自建记录 · 可先体验示例';};
     const originalSave=store.save.bind(store);store.save=data=>{const result=originalSave(data);stamp();return result;};stamp();
+    attachLab(root,id,store);
     const cleanup=entry.mount(root,{id,meta,store,notify,confirm:message=>window.confirm(message),download,today,onCleanup:fn=>cleanups.push(fn)});if(typeof cleanup==='function')cleanups.push(cleanup);
     document.querySelector('[data-action="export"]').onclick=()=>{
       if(!Object.keys(store.get()).length)return notify('尚无已保存资料。示例不会自动备份，请先编辑并保存。','error');

@@ -57,6 +57,9 @@ def build():
 ''']
     for p in projects:
         parts += [f'<details class="card" data-category="{p["category"]}" data-stage="{p["readiness"]}"><summary>{p["id"]} / {esc(p["name"])}<span class="tag">{status[p["readiness"]]}</span><small>{esc(p["categoryName"])} · 适用观察点：{esc("、".join(str(h)+"年" for h in p["horizons"]))}</small></summary><div class="content">']
+        task = p['acceptance'][0] if isinstance(p['acceptance'], list) else p['acceptance']
+        target = f"https://yangwei251003.github.io/weichen-career-lab/#/project/{int(p['id']):02d}"
+        parts.append(f'<p><a href="{target}">去试对应应用 →</a></p><p>验收任务 · {esc(task)}</p>')
         for key, label in [('audience','目标用户'),('problem','具体问题'),('alternatives','现有替代方案'),('personalFit','与你的关系'),('trigger','启动条件'),('firstVersion','首版范围'),('inputs','输入'),('outputs','输出'),('nonGoals','首版不做'),('acceptance','验收'),('continueWhen','继续条件'),('stopWhen','停止条件')]:
             parts += [f'<h3>{label}</h3>', listing(p[key]) if isinstance(p[key], list) else para(p[key])]
         parts += ['<h3>可复制的 Codex 启动提示词</h3><pre>' + esc(p['prompt']) + '</pre></div></details>']

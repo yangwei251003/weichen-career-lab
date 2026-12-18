@@ -220,7 +220,7 @@
     const stats = store.derived?.stats || {};
     const filtered = facts.filter(record => factFilter === "all" || (factFilter === "ready" && record.ready) || (factFilter === "attention" && record.status !== "retired" && (!record.ready || isSoon(record.validUntil))) || (factFilter === "retired" && record.status === "retired"));
     return intro("FACT DESK / 当前事实，有据可查","把矛盾留在这里，把可信内容带出去。","把课程学时、费用、证书与宣传口径集中核实；同一主体、字段和范围出现不同值时保留冲突。确认仅为本人保存的核验记录，不等于机构批准发布。",addButton("facts","新增事实") + '<button class="button" data-action="publication">导出当前可用文案</button>') +
-      `<div class="fact-stats"><span><strong>${stats.readyFacts || 0}</strong>当前可用</span><span><strong>${stats.pendingFacts || 0}</strong>待确认</span><span><strong>${stats.conflictGroups || 0}</strong>组冲突</span><span><strong>${stats.expiredFacts || 0}</strong>已到期</span></div>
+      `<button class="button" data-action="fact-cards">下载可引用事实卡</button><div class="fact-stats"><span><strong>${stats.readyFacts || 0}</strong>当前可用</span><span><strong>${stats.pendingFacts || 0}</strong>待确认</span><span><strong>${stats.conflictGroups || 0}</strong>组冲突</span><span><strong>${stats.expiredFacts || 0}</strong>已到期</span></div>
       ${conflicts.length ? `<section aria-label="待核实冲突"><div class="section-heading"><h2>需要核实的不同说法</h2><span>不自动判断谁对</span></div>${conflicts.map(conflict => `<div class="conflict-block"><h3>${esc(conflict.subject)} · ${esc(conflict.field)}</h3><p class="fine-print">适用范围：${esc(conflict.scope || "未填写")}。请查看原始来源，编辑或退役过时记录；单位不同也需要分别核实。</p><div class="conflict-values">${arr(conflict.ids).map(id => { const fact = facts.find(item=>item.id===id); return `<button class="button small" data-action="edit-record" data-collection="facts" data-id="${esc(id)}">${esc(fact ? `${fact.value} ${fact.unit || ""}` : id)} · 核实</button>`; }).join("")}</div></div>`).join("")}</section>` : ""}
       <div class="toolbar"><label class="visually-hidden" for="fact-filter">筛选事实</label><select id="fact-filter">${options([["all","全部事实"],["ready","当前可用"],["attention","需要关注"],["retired","已退役"]],factFilter)}</select><span class="fine-print">${filtered.length} 条记录</span><div class="push">${exportButton("facts","csv","导出全部 CSV")}</div></div>
       ${filtered.length ? `<div class="records-list">${filtered.slice().reverse().map(record => `<article class="record ${record.ready ? "fact-ready" : record.status !== "retired" ? "fact-warning" : ""}"><div class="record-header"><div><div class="badge-row">${badge(record.ready ? "当前可用" : factLabels[record.status] || record.status,record.ready ? "green" : "")}${factWarnings(record).map(label=>badge(label,label.includes("冲突") || label.includes("到期") && !label.includes("30") ? "red" : "copper")).join("")}</div><h3>${esc(record.subject)} · ${esc(record.field)}</h3><span class="fine-print">适用范围：${esc(record.scope || "未填写")}</span></div>${recordActions("facts",record)}</div><div class="record-grid">${recordField("采用内容 / 数值",`${record.value || ""}${record.unit ? ` ${record.unit}` : ""}`,true)}${sourceField(record.source)}${recordField("来源日期",record.sourceDate)}${recordField("有效截止",record.validUntil)}${recordField("确认人",record.reviewer)}${recordField("确认日期",record.confirmedAt)}${record.notes ? recordField("核实备注",record.notes,true) : ""}</div><div class="record-bottom"><span>最近更新：${esc(recordDate(record))}</span><span class="record-id">${esc(record.id)}</span></div></article>`).join("")}</div>` : empty(facts.length ? "这个筛选下没有记录" : "先收好一条可以核实的事实",facts.length ? "切换到全部事实，查看已有记录。" : "例如课程学时、服务费用或证书说明。填写课程版本和来源，避免把不同阶段的宣传口径混在一起。",addButton("facts","新增事实"))}`;
@@ -422,6 +422,19 @@
   document.addEventListener("click",async event=>{
     const button = event.target.closest("[data-action]"); if (!button || button.disabled) return;
     const {action,id,collection,kind,format} = button.dataset;
+    if (action === 'fact-cards') {
+      const cards = arr(store.derived?.facts).filter(f => f.ready).map(f => ({
+        subject:f.subject, field:f.field, scope:f.scope, value:f.value, unit:f.unit,
+        source:f.source, reviewed:f.confirmedAt, validUntil:f.validUntil
+      }));
+      if (!cards.length) { button.textContent='暂无可引用事实，先完成来源与范围核验'; return; }
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(new Blob([JSON.stringify(cards,null,2)],{type:'application/json'}));
+      link.download='verified-facts.json';
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+      return;
+    }
     if (action === "retry") return bootstrap(true);
     if (action === "dismiss-toast") { $("#toast-region").innerHTML = ""; return; }
     if (!store) return;
